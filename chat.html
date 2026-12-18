@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#171226"><script>try{document.documentElement.dataset.t=localStorage.th||"dark"}catch{}</script>
+<title>AnonChat</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700&family=Hind+Siliguri:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#171226;--card:#251d3b;--line:#ffffff14;--ink:#fff6ee;--mute:#a99fc2;--sun:#ffb547;--rose:#ff5d8f;--mint:#4fe0c0;--grad:linear-gradient(135deg,#ffb547,#ff5d8f)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#0d0a17}
+body,button,input{font:16px 'Noto Sans Bengali','Hind Siliguri',sans-serif;color:var(--ink)}
+button{border:0;background:none;cursor:pointer;user-select:none;transition:transform .15s}
+button:active{transform:scale(.93)}
+h1,h2,b{font-family:'Baloo Da 2','Noto Sans Bengali',sans-serif}
+#app{position:relative;max-width:460px;height:100dvh;margin:auto;background:var(--bg);overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.2,1),visibility .35s}
+.screen.on{transform:none;visibility:visible}
+header{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;border-bottom:1px solid var(--line)}
+header div{flex:1;line-height:1.3}
+small{display:block;color:var(--mute);font-size:13px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card);flex:none}
+.home{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px}
+h1{font-size:38px;line-height:1.3}
+.orb{position:relative;width:150px;height:150px;margin:10px auto 30px;border-radius:50%;background:var(--grad);display:grid;place-items:center}
+.orb svg{width:64px;height:64px;color:var(--bg)}
+.orb:before,.orb:after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--sun);animation:wave 2.4s infinite ease-out}
+.orb:after{animation-delay:1.2s;border-color:var(--rose)}
+@keyframes wave{to{transform:scale(1.7);opacity:0}}
+.pick{display:flex;gap:10px}
+.pick button{flex:1;padding:14px;border-radius:18px;background:var(--card);border:2px solid transparent}
+.pick .sel{border-color:var(--sun)}
+.go{padding:16px;border-radius:30px;background:var(--grad);color:var(--bg);font-weight:600;font-size:18px}
+#list{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:6px}
+#list:before{content:'';margin-top:auto}
+.sys{align-self:center;text-align:center;color:var(--mute);font-size:13px;padding:8px 14px}
+.radar{margin:auto;width:90px;height:90px}
+.row{display:flex;flex-direction:column;align-items:flex-start;animation:in .3s cubic-bezier(.2,1.4,.4,1)}
+.row.me{align-items:flex-end}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.9)}}
+.bubble{max-width:80%;padding:9px 14px;border-radius:20px 20px 20px 6px;background:var(--card);word-break:break-word;white-space:pre-wrap;touch-action:pan-y;user-select:none;cursor:pointer;transition:transform .2s}
+.me .bubble{background:var(--grad);color:#24102a;border-radius:20px 20px 6px 20px}
+.quote{font-size:13px;opacity:.75;border-left:3px solid var(--mint);padding-left:8px;margin-bottom:4px;max-height:40px;overflow:hidden}
+.react{margin:-8px 10px 0;z-index:1;padding:0 8px;border-radius:20px;background:var(--card);border:2px solid var(--bg);font-size:14px;animation:in .3s}
+.react:empty{display:none}
+.meta{font-size:11px;color:var(--mute);padding:0 6px}
+.meta.seen{color:var(--mint)}
+#typing{height:24px;padding:0 20px;color:var(--mint);font-size:13px;visibility:hidden}
+#typing.on{visibility:visible;animation:blink 1s infinite alternate}
+@keyframes blink{to{opacity:.4}}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:0 12px;flex:none}
+#chips button{white-space:nowrap;padding:6px 14px;border-radius:20px;border:1px solid var(--line)}
+#reply{display:none;align-items:center;margin:6px 12px 0;padding:6px 12px;background:var(--card);border-left:3px solid var(--mint);border-radius:12px}
+#reply span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+form{display:flex;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 18px;outline:0}
+input:focus{border-color:var(--sun)}
+#send{background:var(--grad);color:var(--bg)}
+:disabled{opacity:.45}
+#pop{position:absolute;display:none;z-index:5;padding:6px;border-radius:24px;background:#342953;box-shadow:0 12px 30px #0009;width:270px;flex-wrap:wrap;justify-content:space-around;animation:in .22s cubic-bezier(.2,1.5,.4,1)}
+#pop button{font-size:26px;padding:4px 7px}
+#pop .txt{font-size:14px;flex:1;border-top:1px solid var(--line)}
+#sheet{position:absolute;inset:0;z-index:8;background:#0008;display:flex;align-items:flex-end;visibility:hidden;opacity:0;transition:.25s}
+#sheet>div{width:100%;background:var(--card);border-radius:28px 28px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:grid;gap:10px;text-align:center;transform:translateY(100%);transition:transform .3s}
+#sheet.on{visibility:visible;opacity:1}
+#sheet.on>div{transform:none}
+#sheet button{padding:13px;border-radius:16px;background:#ffffff10}
+#toast{position:absolute;z-index:9;top:80px;left:50%;translate:-50%;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;width:max-content;max-width:90%}
+#toast.on{opacity:1}
+#chat{background:var(--pat) 0 0/120px,radial-gradient(circle at 100% 0,#ff5d8f26,transparent 45%),radial-gradient(circle at 0 80%,#7c5cff2b,transparent 50%),var(--bg)}
+header{background:#1d1732cc;backdrop-filter:blur(14px)}
+.ava{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:var(--card);border:2px solid var(--sun);box-shadow:0 0 14px #ffb54766}
+.bubble{box-shadow:0 4px 14px #0004;border:1px solid var(--line)}
+.me .bubble{background:linear-gradient(135deg,#7c5cff,#e0479e 70%,#ff7a6b);color:#fff;border:0;box-shadow:0 6px 18px #c44bb055}
+.qlabel{font-size:11px;color:var(--mute);margin:6px 6px 2px}
+button.quote{max-width:70%;border:0;padding:8px 14px 18px;margin-bottom:-12px;border-radius:18px;background:#ffffff17;color:var(--mute);text-align:left;font-size:14px;opacity:1;max-height:62px;overflow:hidden}
+.row .bubble{position:relative}
+.react{position:relative;box-shadow:0 3px 8px #0006}
+.flash{animation:flash 1.3s ease}
+@keyframes flash{25%,65%{transform:scale(1.12);box-shadow:0 0 0 4px var(--sun),0 0 28px var(--sun)}45%{transform:scale(1.04)}}
+.fly{position:absolute;bottom:90px;font-size:30px;pointer-events:none;z-index:7;animation:fly 1.2s ease-out both}
+@keyframes fly{0%{opacity:0;transform:scale(.3)}15%{opacity:1}100%{opacity:0;transform:translateY(-55vh) scale(1.5) rotate(20deg)}}
+#typing,#typing.on{height:auto;display:none;visibility:visible;animation:in .3s}
+#typing.on{display:flex;gap:5px;align-self:flex-start;margin:0 14px 8px;padding:14px 16px;border-radius:20px 20px 20px 6px;background:var(--card)}
+#typing i{width:8px;height:8px;border-radius:50%;background:var(--mute);animation:dot 1.2s infinite}
+#typing i:nth-child(2){animation-delay:.15s}
+#typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{30%{transform:translateY(-7px);background:var(--sun)}}
+form{align-items:center}
+input{height:46px}
+#next{display:flex;align-items:center;gap:4px;height:46px;padding:0 13px;border-radius:24px;background:#ff5d8f22;border:1px solid #ff5d8f66;color:#ff8fb1;flex:none}
+#send{width:46px;height:46px}
+#send:active svg{transform:translate(8px,-8px);transition:.15s}
+#chat header{margin:8px 10px 0;padding:8px;gap:10px;border:1px solid #ffffff1f;border-radius:32px;background:linear-gradient(120deg,#3a2a66,#4a2450);box-shadow:0 8px 24px #0006}
+#chat header .icon{background:#ffffff14}
+.ava{width:48px;height:48px;font-size:26px;border:0;background:var(--grad);box-shadow:0 0 0 3px #ffffff22}
+#status:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sun);margin-right:6px}
+#status.live{color:var(--mint)}
+#status.live:before{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.hello{align-self:center;text-align:center;display:grid;justify-items:center;gap:4px;padding:22px;margin-bottom:12px;border-radius:28px;background:#ffffff0d;border:1px solid var(--line);animation:in .4s}
+.hello i{font-style:normal;font-size:44px;width:84px;height:84px;display:grid;place-items:center;border-radius:50%;background:var(--grad);margin-bottom:6px}
+#chips button{background:#ffffff0d;font-size:14px}
+.lang{padding:6px 16px;border-radius:20px;border:1px solid var(--sun);color:var(--sun)}
+#consent{position:absolute;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;text-align:center}
+#consent>*{flex:none}
+#consent .lang{align-self:flex-end}
+#consent .big{font-size:56px}
+#consent p{text-align:left;background:var(--card);padding:12px 16px;border-radius:18px}
+#consent label{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px}
+#consent input{flex:none;width:22px;height:22px;accent-color:#ff5d8f}
+.ic{display:inline-grid;place-items:center;font-style:normal;flex:none}
+.ic svg{width:1em;height:1em}
+.i-heart{color:#ff5d8f}.i-laugh,.i-wow,.i-sad{color:#ffc857}.i-like{color:#6fb1ff}.i-fire{color:#ff8a4c}
+.pick button{display:flex;align-items:center;justify-content:center;gap:8px}
+.ava svg{width:26px;height:26px;color:var(--bg)}
+.hello i.ic svg{width:42px;height:42px;color:var(--bg)}
+.react{display:flex;gap:2px;align-items:center;padding:1px 6px;font-size:12px;line-height:1.3;margin-top:-6px}
+#pop .ic{font-size:28px}
+#pop .txt{display:flex;align-items:center;justify-content:center;gap:6px}
+#pop .txt .ic{font-size:18px}
+.fly{font-size:34px}
+#consent p{display:flex;gap:12px;align-items:center}
+#consent p svg{flex:none;color:var(--sun)}
+#consent .big svg{width:64px;height:64px;color:var(--mint)}
+.react.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.2)}50%{transform:scale(1.8)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+#snd,#theme{border:1px solid var(--line)}
+small#online{display:flex;align-items:center;gap:6px;width:fit-content;margin-top:2px;padding:3px 11px;border-radius:20px;background:#4fe0c01f;color:var(--mint);font-weight:600}
+small#online:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);animation:blink 1s infinite alternate}
+.tags{flex-wrap:wrap}.tags button{flex:1 0 40%;padding:10px}
+#tray{display:none;flex-wrap:wrap;gap:4px;padding:6px 12px;justify-content:center}#tray button{font-size:34px}
+.bubble.stk{font-size:46px;line-height:1.2;background:none!important;border:0!important;box-shadow:none!important;padding:0 4px}
+:root[data-t=light]{--bg:#f6f1ff;--card:#fff;--line:#00000018;--ink:#24102a;--mute:#6d6485}
+:root[data-t=ocean]{--bg:#0b1a2b;--card:#12304a;--sun:#4fc3ff;--rose:#4f8bff;--mint:#5df0d0;--grad:linear-gradient(135deg,#4fc3ff,#4f8bff)}
+:root[data-t=rose]{--bg:#2a0f1c;--card:#43182c;--sun:#ff8fb1;--rose:#ff3d7f;--grad:linear-gradient(135deg,#ff8fb1,#ff3d7f)}
+[data-t=light] header{background:#fffc}[data-t=light] #chat header{background:linear-gradient(120deg,#e9ddff,#ffd9e8)}
+[data-t=light] #pop{background:#fff}[data-t=light] #sheet button{background:#0000000d}[data-t=light] .go,[data-t=light] #send{color:#24102a}
+.pick .ic{font-size:22px;color:var(--sun)}#stkb .ic{font-size:20px}#notice{padding:10px 14px;border-radius:16px;background:#ffb5471f;border:1px solid var(--sun);color:var(--sun);text-align:center;font-size:14px}#notice:empty{display:none}
+:root{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none' stroke='%23fff' stroke-opacity='.075' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 12h18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-8l-6 5v-5h-4a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z'/%3E%3Cpath d='M84 22s-9-5.5-9-11a4.5 4.5 0 0 1 9-2 4.5 4.5 0 0 1 9 2c0 5.5-9 11-9 11z'/%3E%3Cpath d='M30 88l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M94 76v18M94 76l9-2v14'/%3E%3Ccircle cx='90' cy='95' r='4'/%3E%3Ccircle cx='99' cy='89' r='4'/%3E%3Ccircle cx='60' cy='56' r='1.5'/%3E%3Ccircle cx='110' cy='50' r='1.5'/%3E%3Ccircle cx='8' cy='62' r='1.5'/%3E%3C/svg%3E")}
+:root[data-t=light]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none' stroke='%236d6485' stroke-opacity='.16' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 12h18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-8l-6 5v-5h-4a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z'/%3E%3Cpath d='M84 22s-9-5.5-9-11a4.5 4.5 0 0 1 9-2 4.5 4.5 0 0 1 9 2c0 5.5-9 11-9 11z'/%3E%3Cpath d='M30 88l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M94 76v18M94 76l9-2v14'/%3E%3Ccircle cx='90' cy='95' r='4'/%3E%3Ccircle cx='99' cy='89' r='4'/%3E%3Ccircle cx='60' cy='56' r='1.5'/%3E%3Ccircle cx='110' cy='50' r='1.5'/%3E%3Ccircle cx='8' cy='62' r='1.5'/%3E%3C/svg%3E")}
+</style>
+</head>
+<body>
+<div id="app">
+<section class="screen on" id="home">
+ <header><div><b>AnonChat</b><small id="online">…</small></div><button class="icon" id="snd" aria-label="Sound"></button><button class="icon" id="theme" aria-label="Theme"></button><button class="lang"></button></header>
+ <div class="home"><div id="notice"></div>
+  <div class="orb"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg></div>
+  <h1 data-en="Someone new, a new story">অচেনা কেউ, নতুন গল্প</h1>
+  <small data-en="Never share your name, number or address. 18+ only.">নিজের নাম, নম্বর বা ঠিকানা শেয়ার করবেন না। শুধু ১৮+।</small>
+  <div class="pick"><button class="sel" data-r="global" data-ic="globe"><span data-en="Worldwide">সারা বিশ্ব</span></button><button data-r="bd">🇧🇩<span data-en="Bangladesh">বাংলাদেশ</span></button></div>
+  <div class="pick tags"><button class="sel" data-g="" data-en="Any">যেকোনো</button><button data-g="music" data-ic="music"><span data-en="Music">গান</span></button><button data-g="movie" data-ic="film"><span data-en="Movies">মুভি</span></button><button data-g="gaming" data-ic="game"><span data-en="Gaming">গেমিং</span></button></div>
+  <button class="go" id="start" disabled data-en="Start chatting">চ্যাট শুরু করুন</button>
+ </div>
+</section>
+<section class="screen" id="chat">
+ <header>
+  <button class="icon" id="back" aria-label="ফিরে যান"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <i class="ava"><svg class="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></i><div><b id="pname"></b><small id="status"></small></div>
+  <button class="icon" id="save" aria-label="Save chat"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button class="icon" id="report" aria-label="রিপোর্ট"><svg viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4.5 3 4.5H5"/></svg></button>
+ </header>
+ <div id="list"></div>
+ <div id="typing" aria-label="সঙ্গী লিখছেন"><i></i><i></i><i></i></div>
+ <div id="chips"><button id="stkb" data-ic="smile" aria-label="Stickers"></button><button data-en="Hi">হাই</button><button data-en="How are you?">কেমন আছেন?</button><button data-en="Favourite song?">প্রিয় গান কী?</button><button data-en="Tea or coffee?">চা না কফি?</button></div>
+ <div id="tray"></div><div id="reply"><span></span><button aria-label="বাতিল"><svg class="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <form><button type="button" id="next" aria-label="স্কিপ"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM18 5v14"/></svg><span data-en="Skip">স্কিপ</span></button><input id="text" maxlength="500" placeholder="মেসেজ লিখুন" autocomplete="off"><button class="icon" id="send" aria-label="পাঠান"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-6z"/></svg></button></form>
+</section>
+<div id="consent">
+ <button class="lang"></button>
+ <div class="big"><svg class="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg></div>
+ <h2 data-en="Before you start">শুরুর আগে সম্মতি দিন</h2>
+ <p><svg class="i-age" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7 10l2-1v6M15 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0-3"/></svg><span data-en="I am 18 or older">আমার বয়স ১৮ বা তার বেশি</span></p>
+ <p><svg class="i-heart" viewBox="0 0 24 24"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z"/></svg><span data-en="I will be respectful: no abuse or sexual harassment">ভদ্র থাকব, গালি বা যৌন হয়রানি করব না</span></p>
+ <p><svg class="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span data-en="I will not share or ask for personal details">ব্যক্তিগত তথ্য দেব না, চাইবও না</span></p>
+ <p><svg class="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4.5 3 4.5H5"/></svg><span data-en="If reported, recent messages are saved for review">রিপোর্ট হলে সাম্প্রতিক মেসেজ যাচাইয়ের জন্য রাখা হবে</span></p>
+ <label><input type="checkbox" id="ok"> <span data-en="I agree to all of these">আমি সবগুলোতে সম্মত</span></label>
+ <button class="go" id="agree" disabled data-en="Agree and continue">সম্মতি দিয়ে এগিয়ে যান</button>
+</div>
+<div id="pop"></div>
+<div id="sheet"><div></div></div>
+<div id="toast"></div>
+</div>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const {initializeApp}=await import(V+'app.js');
+const {getAuth,setPersistence,browserLocalPersistence,signInAnonymously}=await import(V+'auth.js');
+const {getDatabase,ref,set,push,get,remove,onValue,onDisconnect,runTransaction,serverTimestamp}=await import(V+'database.js');
+const app=initializeApp({apiKey:"AIzaSyDzogsi5-qMcz62tPaYi415vaO27wFYAlg",authDomain:"viral-viva-1714147780968.firebaseapp.com",databaseURL:"https://viral-viva-1714147780968-default-rtdb.firebaseio.com",projectId:"viral-viva-1714147780968",appId:"1:558052181204:web:63d1f24a3afed41f87a741"});
+const db=getDatabase(app),auth=getAuth(app),R=p=>ref(db,p),$=s=>document.querySelector(s);
+const el=(t,c,x='')=>{const e=document.createElement(t);e.className=c;e.textContent=x;return e};
+const list=$('#list'),input=$('#text');
+let lang='bn';try{lang=localStorage.lang||'bn'}catch{}
+const L=(bn,en)=>lang==='en'?en:bn;
+document.documentElement.lang=lang;
+if(lang==='en'){document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset.en);input.placeholder='Type a message'}else input.placeholder='মেসেজ লিখুন';
+document.querySelectorAll('.lang').forEach(b=>{b.textContent=L('English','বাংলা');b.onclick=()=>{try{localStorage.lang=L('en','bn')}catch{}location.reload()}});
+try{if(localStorage.agreed)$('#consent').remove()}catch{}
+if($('#ok')){$('#ok').onchange=e=>$('#agree').disabled=!e.target.checked;$('#agree').onclick=()=>{try{localStorage.agreed=1}catch{}$('#consent').remove()}}
+const P={"user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/>", "pin": "<path d=\"M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>", "shield": "<path d=\"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5\"/>", "heart": "<path d=\"M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14.5 12 20 12 20z\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"3\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>", "flag": "<path d=\"M5 21V4h13l-3 4.5 3 4.5H5\"/>", "age": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M7 10l2-1v6M15 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0-3\"/>", "laugh": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M7 13h10a5 5 0 0 1-10 0zM8 9h2M14 9h2\"/>", "wow": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"15\" r=\"2\"/><path d=\"M9 9h.01M15 9h.01\"/>", "like": "<path d=\"M7 11v10H3V11zM7 11l4-8c2 0 3 1 2.5 3L13 9h6c1.5 0 2.3 1.3 2 2.5l-2 8c-.3 1-1 1.500-2 1.5H7\"/>", "sad": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 17c2-3 6-3 8 0M9 9h.01M15 9h.01\"/>", "fire": "<path d=\"M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2.500-5 0 2 1 3 2 3 1-3 0-6 1.500-9z\"/>", "reply": "<path d=\"M9 6l-5 5 5 5M4 11h9c4 0 7 3 7 7\"/>", "copy": "<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2\"/><path d=\"M5 15V6a2 2 0 0 1 2-2h8\"/>", "close": "<path d=\"M6 6l12 12M18 6L6 18\"/>"};
+const ic=n=>{const e=document.createElement('i');e.className='ic i-'+n;e.innerHTML='<svg viewBox="0 0 24 24">'+P[n]+'</svg>';return e};
+Object.assign(P,{bell:'<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',mute:'<path d="M8.5 5.2A6 6 0 0 1 18 11v4l2 2M6 11v6l-2 2h12M10 21h4M3 3l18 18"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',game:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11.5h.01M18.5 14h.01"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/>'});
+document.querySelectorAll('[data-ic]').forEach(b=>b.prepend(ic(b.dataset.ic)));
+let cfg={},words=[],conn=false;
+const nz=s=>String(s).toLowerCase().normalize('NFKC').replace(/[\u200b-\u200d\ufeff]/g,'').replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim();
+const cw=w=>{w=String(w).trim();const c=nz(w);return c&&{c,a:w.startsWith('*'),b:w.endsWith('*')}};
+const toks=n=>{const k=n.split(' '),j=[];let r='';for(const x of [...k,'']){if([...x].length===1)r+=x;else{if([...r].length>1)j.push(r);r=''}}return k.concat(j)};
+const bad=t=>{if(cfg.filter===false||!words.length)return false;const n=nz(t);if(!n)return false;const k=toks(n),p=' '+n+' ';return words.some(({c,a,b})=>c.includes(' ')?(a||b?n.includes(c):p.includes(' '+c+' ')):k.some(x=>a&&b?x.includes(c):b?x.startsWith(c):a?x.endsWith(c):x===c))};
+const gate=()=>{$('#start').disabled=!conn||!!cfg.maintenance;$('#notice').textContent=cfg.notice||(cfg.maintenance?L('সার্ভিস সাময়িকভাবে বন্ধ আছে','Service is paused for now'):'')};
+const RX={'❤️':'heart','😂':'laugh','😮':'wow','👍':'like','😢':'sad','🔥':'fire'};
+function persona(){$('#pname').textContent=L('অচেনা সঙ্গী','Stranger')}
+const status=(t,on)=>{$('#status').textContent=t;$('#status').classList.toggle('live',!!on)};
+let editId=null,tag='',snd=true,svAsk,saving,uid,region='global',room=null,partner=null,ses=0,timer,subs=[],busy=false,typeT,goneT,replyTo=null,data=null,last=0;
+const nodes=new Map();
+let blocked=[];try{blocked=JSON.parse(localStorage.blocked||'[]')}catch{}
+const buzz=n=>navigator.vibrate?.(n);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)};
+const show=id=>document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+function sheet(title,acts){
+ const box=$('#sheet>div');box.replaceChildren(el('b','',title));
+ [...acts,[L('বাতিল','Cancel')]].forEach(([t,f])=>{const b=el('button','',t);b.onclick=()=>{$('#sheet').classList.remove('on');f?.()};box.append(b)});
+ $('#sheet').classList.add('on');
+}
+function composer(on){input.disabled=$('#send').disabled=!on;$('#chips').style.display=on?'flex':'none';if(!on)$('#tray').style.display='none'}
+function setReply(t){editId=null;replyTo=t;$('#reply').style.display=t?'flex':'none';$('#reply span').textContent=t||'';if(t)input.focus()}
+function reset(){
+ ses++;clearInterval(timer);clearTimeout(goneT);clearTimeout(typeT);
+ subs.forEach(f=>f());subs=[];
+ room=partner=data=null;nodes.clear();setReply(null);composer(false);
+ $('#pop').style.display='none';$('#typing').classList.remove('on');
+}
+const WK=()=>region+(tag?'_'+tag:'');
+async function unwait(r=WK()){
+ const w=R('wait/'+r);await onDisconnect(w).cancel();
+ if((await get(w)).val()===uid)await remove(w).catch(()=>{});
+}
+async function leave(){
+ const old=room;reset();await unwait();
+ const id=old||(await get(R('inbox/'+uid))).val();
+ if(id)await remove(R('rooms/'+id)).catch(()=>{});
+ await remove(R('inbox/'+uid));
+}
+async function search(){
+ const left=leave(),s=ses;await left;if(s!==ses)return;
+ list.replaceChildren(el('div','orb radar'),el('div','sys',L('সঙ্গী খোঁজা হচ্ছে…','Looking for someone…')));
+ persona();status('');$('#status').textContent=region==='bd'?L('🇧🇩 বাংলাদেশ','🇧🇩 Bangladesh'):L('🌍 সারা বিশ্ব','🌍 Worldwide');
+ subs.push(onValue(R('inbox/'+uid),async n=>{
+  const id=n.val();if(!id||s!==ses||room)return;
+  const r=(await get(R('rooms/'+id)).catch(()=>null))?.val();
+  await remove(R('inbox/'+uid));
+  if(!r||s!==ses)return;
+  if(blocked.includes(r.a))return remove(R('rooms/'+id));
+  join(id,r.a);
+ }));
+ const tick=()=>match(s).catch(e=>{console.error(e);toast(L('কানেক্ট হচ্ছে না। Firebase সেটিংস দেখুন।','Cannot connect. Check Firebase settings.'))});
+ tick();timer=setInterval(tick,4000+Math.random()*2000);
+}
+async function match(s){
+ if(busy||room||s!==ses)return;busy=true;
+ let stop;
+ try{
+  const w=R('wait/'+WK());let other=null;
+  await new Promise((ok,no)=>stop=onValue(w,ok,no));
+  const res=await runTransaction(w,c=>{other=null;if(c===null||c===uid)return uid;if(blocked.includes(c))return;other=c;return null},{applyLocally:false});
+  if(!res.committed)return;
+  if(s!==ses)return await unwait();
+  if(!other){await onDisconnect(w).remove();return}
+  if(!(await get(R('p/'+other))).exists()||s!==ses||room)return;
+  const id=push(R('rooms')).key;
+  await set(R('rooms/'+id),{a:uid,b:other,at:serverTimestamp()});
+  if(s!==ses)return await remove(R('rooms/'+id));
+  await set(R('inbox/'+other),id);
+  join(id,other);
+ }finally{stop?.();busy=false}
+}
+async function join(id,other){
+ room=id;partner=other;clearInterval(timer);subs.forEach(f=>f());subs=[];
+ await unwait();if(room!==id)return;
+ const hello=el('div','hello');hello.append(ic('user'),el('b','',L('কানেক্ট হয়ে গেছে!','You are connected!')),el('small','',L('মেসেজে ট্যাপ করে রিয়েক্ট, ডানে টেনে রিপ্লাই করুন','Tap a message to react, swipe right to reply')));
+ persona();list.replaceChildren(hello);
+ composer(true);buzz([30,40,30]);status(L('অনলাইন','Online'),true);
+ subs.push(onValue(R('rooms/'+id),n=>{data=n.val();data?render():ended()},()=>ended()));
+ subs.push(onValue(R('p/'+other),n=>{
+  clearTimeout(goneT);
+  status(n.exists()?L('অনলাইন','Online'):L('সংযোগ ফিরছে…','Reconnecting…'),n.exists());
+  if(!n.exists())goneT=setTimeout(()=>{remove(R('rooms/'+id)).catch(()=>{});ended()},15000);
+ }));
+}
+function ended(){
+ if(!room)return;reset();buzz(80);
+ status(L('চ্যাট শেষ','Chat ended'));
+ const b=el('button','go',L('নতুন সঙ্গী খুঁজুন','Find someone new'));b.onclick=search;
+ list.append(el('div','sys',L('সঙ্গী চলে গেছেন। চ্যাট মুছে ফেলা হয়েছে।','They left. The chat was deleted.')),b);list.scrollTop=1e9;
+}
+function render(){
+ let added=false;
+ for(const [id,m] of Object.entries(data.msgs||{})){
+  const mine=m.s===uid;let n=nodes.get(id);
+  if(!n){
+   n=el('div','row'+(mine?' me':''));
+   const b=el('div','bubble');b.append(m.t);
+   n.append(b,el('button','react'),el('div','meta'));
+   if(m.q)n.prepend(...quote(m,mine));
+   gesture(b,id,m);nodes.set(id,n);list.append(n);added=true;
+   if(!mine){buzz(15);incoming(m)}
+  }
+  const bb=n.querySelector('.bubble'),st=!m.del&&m.t.startsWith('::'),txt=m.del?L('মেসেজটি মুছে ফেলা হয়েছে','Message unsent'):st?m.t.slice(2):(!mine&&bad(m.t)?L('[ফিল্টার করা মেসেজ]','[Filtered message]'):m.t);
+  if(bb.textContent!==txt)bb.textContent=txt;bb.classList.toggle('stk',st);bb.style.opacity=m.del?.55:1;bb.style.fontStyle=m.del?'italic':'';
+  const theirs=m.react?.[partner]||'';
+  if(theirs!==(n.dataset.r||'')){n.dataset.r=theirs;if(RX[theirs]){burst(theirs);buzz([20,30,20]);const c=n.querySelector('.react').classList;c.remove('pop');void n.offsetWidth;c.add('pop')}}
+  n.querySelector('.react').replaceChildren(...Object.values(m.react||{}).filter(x=>RX[x]));
+  n.querySelector('.react').onclick=()=>react(id,null);
+  const time=new Date(m.at).toLocaleTimeString(L('bn-BD','en-US'),{hour:'numeric',minute:'2-digit'});
+  n.querySelector('.meta').textContent=time+(m.ed?L(' · এডিটেড',' · edited'):'')+(mine?(m.seen?L(' · দেখেছেন',' · Seen'):L(' · পাঠানো হয়েছে',' · Sent')):'');
+  n.querySelector('.meta').classList.toggle('seen',mine&&!!m.seen);
+  if(!mine&&!m.seen&&!document.hidden)set(R(`rooms/${room}/msgs/${id}/seen`),true);
+ }
+ if(data.sv?.[uid]&&data.sv?.[partner])saveChat();else if(data.sv?.[partner]&&svAsk!==room){svAsk=room;toast(L('সঙ্গী চ্যাট সেভ করতে চান — ডাউনলোড বোতাম চাপুন','Partner wants to save the chat — tap download'))}
+ const t=!!data.typing?.[partner];const near=list.scrollHeight-list.scrollTop-list.clientHeight<90;
+ $('#typing').classList.toggle('on',t);
+ if(t&&near)list.scrollTop=1e9;
+ if(added)list.scrollTo({top:1e9,behavior:'smooth'});
+}
+function quote(m,mine){
+ const src=Object.entries(data.msgs).reverse().find(([,o])=>o.at<m.at&&o.t.slice(0,100)===m.q);
+ 
+ const label=el('div','qlabel',(mine?L('আপনি রিপ্লাই দিয়েছেন','You replied'):L('সঙ্গী রিপ্লাই দিয়েছেন','They replied'))),box=el('button','quote',!mine&&bad(m.q)?'…':m.q);
+ box.onclick=()=>{const t=src&&nodes.get(src[0]);if(!t)return;t.scrollIntoView({behavior:'smooth',block:'center'});const c=t.querySelector('.bubble').classList;c.remove('flash');void t.offsetWidth;c.add('flash')};
+ return[label,box];
+}
+function burst(e){
+ for(let i=0;i<7;i++){const f=el('span','fly',e);f.style.left=15+Math.random()*70+'%';f.style.animationDelay=i*60+'ms';$('#app').append(f);setTimeout(()=>f.remove(),1700)}
+}
+const react=(id,e)=>room&&set(R(`rooms/${room}/msgs/${id}/react/${uid}`),e);
+function gesture(b,id,m){
+ let x=null,dx=0,moved=false;
+ b.onpointerdown=e=>{x=e.clientX;dx=0;moved=false;b.setPointerCapture(e.pointerId)};
+ b.onpointermove=e=>{if(x===null)return;dx=Math.max(0,Math.min(70,e.clientX-x));if(dx>8){moved=true;b.style.transform=`translateX(${dx}px)`}};
+ b.onpointerup=b.onpointercancel=e=>{x=null;b.style.transform='';if(e.type==='pointerup'&&dx>50){buzz(20);setReply(m.t)}};
+ b.onclick=e=>{e.stopPropagation();if(!moved&&room)popup(b,id,m)};
+}
+function popup(b,id,m){
+ m=data?.msgs?.[id]||m;if(m.del)return;const p=$('#pop');p.replaceChildren();
+ const add=(t,f,c='')=>{const k=el('button',c,t);if(c)k.prepend(ic(f.icon));k.setAttribute('aria-label',t);k.onclick=()=>{f();p.style.display='none'};p.append(k)};
+ ['❤️','😂','😮','👍','😢','🔥'].forEach(e=>add(e,()=>{buzz(15);react(id,e);burst(e)}));
+ add(L('রিপ্লাই','Reply'),Object.assign(()=>setReply(m.t),{icon:'reply'}),'txt');
+ add(L('কপি','Copy'),Object.assign(()=>navigator.clipboard?.writeText(m.t).then(()=>toast(L('কপি হয়েছে','Copied'))),{icon:'copy'}),'txt');
+ if(m.s===uid){add(L('এডিট','Edit'),Object.assign(()=>{setReply(null);editId=id;$('#reply').style.display='flex';$('#reply span').textContent='✎ '+m.t;input.value=m.t;input.focus()},{icon:'edit'}),'txt');add(L('মুছুন','Unsend'),Object.assign(()=>set(R(`rooms/${room}/msgs/${id}/del`),true),{icon:'close'}),'txt')}
+ p.style.display='flex';
+ const a=$('#app').getBoundingClientRect(),r=b.getBoundingClientRect(),h=p.offsetHeight;
+ let top=r.top-a.top-h-8;if(top<76)top=r.bottom-a.top+8;
+ const left=m.s===uid?r.right-a.left-270:r.left-a.left;
+ p.style.top=top+'px';p.style.left=Math.max(8,Math.min(left,a.width-278))+'px';
+}
+const typing=v=>room&&set(R(`rooms/${room}/typing/${uid}`),v);
+function send(t){
+ t=t.trim();if(!t||!room||Date.now()-last<700)return;if(bad(t))return toast(L('এই শব্দ বা গালি পাঠানো যাবে না','This word is not allowed'));last=Date.now();
+ if(editId){const id=editId;set(R(`rooms/${room}/msgs/${id}/t`),t);set(R(`rooms/${room}/msgs/${id}/ed`),true);input.value='';setReply(null);typing(false);return}
+ const m={s:uid,t,at:serverTimestamp()};if(replyTo)m.q=replyTo.slice(0,100);
+ set(push(R(`rooms/${room}/msgs`)),m).catch(()=>toast(L('পাঠানো যায়নি','Not sent')));
+ input.value='';setReply(null);typing(false);buzz(10);
+}
+P.edit='<path d="M4 20h4L19 9l-4-4L4 16z"/>';
+const sndIc=()=>$('#snd').replaceChildren(ic(snd?'bell':'mute'));$('#theme').replaceChildren(ic('theme'));
+let ac;
+const beep=()=>{try{ac??=new AudioContext();ac.state==='suspended'&&ac.resume();const t=ac.currentTime;[[659.25,0],[987.77,.12]].forEach(([f,d])=>{const g=ac.createGain();g.connect(ac.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.14,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.5);[[f,1],[f*2,.2],[f*3,.06]].forEach(([q,v])=>{const o=ac.createOscillator(),k=ac.createGain();o.frequency.value=q;k.gain.value=v;o.connect(k).connect(g);o.start(t+d);o.stop(t+d+.55)})})}catch{}};
+let swr;try{navigator.serviceWorker?.register('sw.js').then(r=>swr=r).catch(()=>{})}catch{}
+const incoming=m=>{if(snd)beep();if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){const o={body:bad(m.t)?'…':m.t.startsWith('::')?m.t.slice(2):m.t.slice(0,80),tag:'anon',renotify:true};try{swr?.showNotification?swr.showNotification('AnonChat',o):new Notification('AnonChat',o)}catch{}}};
+function saveChat(){
+ if(saving)return;saving=true;
+ const tx=Object.values(data.msgs||{}).filter(m=>!m.del).map(m=>`[${new Date(m.at).toLocaleTimeString()}] ${m.s===uid?L('আপনি','You'):L('সঙ্গী','Stranger')}: ${m.t.replace(/^::/,'')}`).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tx],{type:'text/plain'}));a.download='chat.txt';a.click();
+ set(R(`rooms/${room}/sv/${uid}`),null);toast(L('চ্যাট সেভ হয়েছে','Chat saved'));setTimeout(()=>saving=false,2000);
+}
+$('#save').onclick=()=>{if(!room)return toast(L('এখন কেউ কানেক্টেড নেই','No one is connected'));set(R(`rooms/${room}/sv/${uid}`),true);toast(L('সঙ্গীর সম্মতির অপেক্ষা…','Waiting for them to agree…'))};
+const TH=['dark','light','ocean','rose'];
+$('#theme').onclick=()=>{let t=TH[(TH.indexOf(document.documentElement.dataset.t)+1)%4];document.documentElement.dataset.t=t;try{localStorage.th=t}catch{}buzz(10)};
+try{snd=localStorage.snd!=='0'}catch{}
+sndIc();
+$('#snd').onclick=()=>{snd=!snd;sndIc();try{localStorage.snd=snd?1:0}catch{}if(snd)beep()};
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{tag=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('sel',x===b));buzz(10)});
+['😂','❤️','😍','😎','🥺','😡','🎉','🔥','👏','🙏','😴','🤝'].forEach(e=>$('#tray').append(el('button','',e)));
+$('#tray').onclick=e=>{const b=e.target.closest('button');if(b){send('::'+b.textContent);$('#tray').style.display='none'}};
+$('form').onsubmit=e=>{e.preventDefault();send(input.value);input.focus()};
+input.oninput=()=>{typing(true);clearTimeout(typeT);typeT=setTimeout(()=>typing(false),1500)};
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(b)b.id==='stkb'?$('#tray').style.display=($('#tray').style.display==='flex'?'none':'flex'):send(b.textContent)};
+$('#reply button').onclick=()=>setReply(null);
+document.addEventListener('click',e=>{if(!$('#pop').contains(e.target))$('#pop').style.display='none'});
+list.onscroll=()=>$('#pop').style.display='none';
+document.onvisibilitychange=()=>{if(!document.hidden&&data)render()};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{region=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('sel',x===b));buzz(10)});
+$('#start').onclick=()=>{try{ac??=new AudioContext();ac.resume()}catch{}if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();history.pushState(1,'');show('chat');search()};
+const exit=()=>{show('home');leave()};
+let leaving=false;
+$('#back').onclick=()=>room?sheet(L('চ্যাট ছেড়ে যাবেন?','Leave this chat?'),[[L('হ্যাঁ, বের হব','Yes, leave'),()=>{leaving=true;history.back()}]]):history.back();
+onpopstate=()=>{if(room&&!leaving){history.pushState(1,'');$('#back').click()}else{leaving=false;exit()}};
+$('#next').onclick=()=>room?sheet(L('পরের জনের কাছে যাবেন?','Skip to the next person?'),[[L('হ্যাঁ, পরের জন','Yes, skip'),search]]):search();
+$('#report').onclick=()=>{
+ if(!room)return toast(L('এখন কেউ কানেক্টেড নেই','No one is connected'));
+ const id=room,bad=partner;
+ sheet(L('এই ব্যক্তিকে রিপোর্ট ও ব্লক করবেন?','Report and block this person?'),[[L('রিপোর্ট ও ব্লক','Report and block'),async()=>{
+  const text=Object.values(data?.msgs||{}).filter(m=>m.s===bad).slice(-10).map(m=>m.t).join('\n').slice(0,2000);
+  await set(push(R('reports')),{by:uid,bad,room:id,text,at:serverTimestamp()});
+  blocked.push(bad);try{localStorage.blocked=JSON.stringify(blocked)}catch{}
+  toast(L('রিপোর্ট পাঠানো হয়েছে','Report sent'));search();
+ }]]);
+};
+const icon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#171226"/><circle cx="50" cy="50" r="30" fill="#ff5d8f"/></svg>');
+document.head.append(Object.assign(document.createElement('link'),{rel:'icon',href:icon}),Object.assign(document.createElement('link'),{rel:'manifest',href:'data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'AnonChat',start_url:location.origin+location.pathname,display:'standalone',background_color:'#171226',theme_color:'#171226',icons:[{src:icon,sizes:'any',type:'image/svg+xml'}]}))}));
+try{
+ await setPersistence(auth,browserLocalPersistence);
+ uid=(await signInAnonymously(auth)).user.uid;
+ if((await get(R('bans/'+uid))).exists()){document.body.innerHTML='<div style="display:grid;place-items:center;height:100dvh;color:#fff;text-align:center;padding:24px;font:18px sans-serif">আপনাকে ব্যান করা হয়েছে<br>You have been banned</div>';throw'banned'}
+ onValue(R('bans/'+uid),n=>{if(n.exists())location.reload()});
+ onValue(R('config'),n=>{cfg=n.val()||{};words=Object.values(cfg.words||{}).map(cw).filter(Boolean);gate()},()=>{});
+ onValue(R('.info/connected'),async n=>{
+  if(!n.val())return $('#online').textContent=L('অফলাইন, আবার চেষ্টা হচ্ছে…','Offline, retrying…');
+  const me=R('p/'+uid);await onDisconnect(me).remove();await set(me,true);
+  conn=true;gate();
+ });
+ onValue(R('p'),n=>$('#online').textContent=`${n.size.toLocaleString(L('bn-BD','en-US'))} ${L('জন অনলাইন','online')}`);
+}catch(e){if(e!=='banned'){console.error(e);$('#online').textContent=L('লগইন হয়নি। Firebase-এ Anonymous চালু করুন।','Sign-in failed. Enable Anonymous in Firebase.')}}
+</script>
+</body>
+</html>
